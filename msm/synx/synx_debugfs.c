@@ -22,7 +22,7 @@ static const char delim[] = ",";
 int columns = NAME_COLUMN | ID_COLUMN |
 	BOUND_COLUMN | STATE_COLUMN | ERROR_CODES;
 
-void populate_bound_rows(
+static void populate_bound_rows(
 	struct synx_coredata *row,
 	char *cur,
 	char *end)

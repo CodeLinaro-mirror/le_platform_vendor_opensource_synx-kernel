@@ -11,6 +11,7 @@
 #include <linux/random.h>
 #include <linux/slab.h>
 #include <linux/uaccess.h>
+#include <linux/version.h>
 #include <linux/vmalloc.h>
 
 #include "synx_api.h"
@@ -19,6 +20,10 @@
 #include "qcom_ipc_lite.h"
 
 struct synx_device *synx_dev;
+
+/* Forward declarations for exported functions */
+void synx_external_callback(s32 sync_obj, int status, void *data);
+void synx_fence_release(struct dma_fence *fence);
 
 void synx_external_callback(s32 sync_obj, int status, void *data)
 {
@@ -92,12 +97,12 @@ fail:
 }
 EXPORT_SYMBOL_GPL(synx_external_callback);
 
-bool synx_fence_enable_signaling(struct dma_fence *fence)
+static bool synx_fence_enable_signaling(struct dma_fence *fence)
 {
 	return true;
 }
 
-const char *synx_fence_driver_name(struct dma_fence *fence)
+static const char *synx_fence_driver_name(struct dma_fence *fence)
 {
 	return "Global Synx driver";
 }
@@ -1403,7 +1408,7 @@ static int synx_handle_register_user_payload(
 		k_ioctl->size))
 		return -EFAULT;
 
-	pr_debug("user cb registration with payload %x\n",
+	pr_debug("user cb registration with payload %llx\n",
 		user_data.payload[0]);
 	rc = synx_register_callback(session_id, user_data.synx_obj,
 		synx_util_default_user_callback, (void *)user_data.payload[0]);
@@ -1632,7 +1637,7 @@ static ssize_t synx_read(struct file *filep,
 			__func__, client->id, data.synx_obj);
 fail:
 	synx_put_client(client);
-	pr_debug("[sess: %u] exit with status %d\n",
+	pr_debug("[sess: %u] exit with status %ld\n",
 		session->client_id, rc);
 
 	return rc;
@@ -1928,7 +1933,11 @@ static int __init synx_init(void)
 		goto reg_fail;
 	}
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
+	synx_dev->class = class_create(SYNX_DEVICE_NAME);
+#else
 	synx_dev->class = class_create(THIS_MODULE, SYNX_DEVICE_NAME);
+#endif
 	device_create(synx_dev->class, NULL, synx_dev->dev,
 		NULL, SYNX_DEVICE_NAME);
 

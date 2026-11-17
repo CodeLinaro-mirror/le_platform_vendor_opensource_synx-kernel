@@ -49,3 +49,6 @@ define_neo61()
 
 load(":anorak61.bzl", "define_anorak61")
 define_anorak61()
+
+load(":kalama_le.bzl", "define_kalama_le")
+define_kalama_le()
